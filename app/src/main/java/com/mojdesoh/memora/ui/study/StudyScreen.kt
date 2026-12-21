@@ -1,0 +1,133 @@
+package com.mojdesoh.memora.ui.study
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.mojdesoh.memora.data.Rating
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StudyScreen(viewModel: StudyViewModel) {
+    val dueCards by viewModel.dueCards.collectAsState()
+    val isFlipped by viewModel.isFlipped.collectAsState()
+    val reviewedCount by viewModel.reviewedCount.collectAsState()
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Study") }) }
+    ) { padding ->
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentAlignment = Alignment.Center
+        ) {
+            val currentCard = dueCards.firstOrNull()
+            if (currentCard == null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Nothing due right now", style = MaterialTheme.typography.headlineSmall)
+                    if (reviewedCount > 0) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Reviewed $reviewedCount card(s) this session")
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    ElevatedCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 220.dp)
+                            .clickable(enabled = !isFlipped) { viewModel.flip() }
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = currentCard.word,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    textAlign = TextAlign.Center
+                                )
+                                if (isFlipped) {
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    HorizontalDivider()
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Text(
+                                        text = currentCard.translation,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        textAlign = TextAlign.Center
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Text("Tap to reveal", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+
+                    if (isFlipped) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            RatingButton(Rating.EASY, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
+                            RatingButton(Rating.OK, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
+                            RatingButton(Rating.DIFFICULT, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
+                            RatingButton(Rating.MONSTER, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RatingButton(rating: Rating, modifier: Modifier, onClick: (Rating) -> Unit) {
+    OutlinedButton(
+        onClick = { onClick(rating) },
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                rating.label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false
+            )
+            Text(formatInterval(rating), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+private fun formatInterval(rating: Rating): String {
+    val minutes = rating.interval.toMinutes()
+    return if (minutes >= 1440) "${minutes / 1440}d" else "${minutes}m"
+}
