@@ -51,6 +51,9 @@ fun MemoraNavHost(repository: MemoraRepository) {
                 viewModel = viewModel,
                 onDone = {
                     navController.popBackStack(Routes.HOME, inclusive = false)
+                },
+                onCancel = {
+                    navController.popBackStack(Routes.HOME, inclusive = false)
                 }
             )
         }

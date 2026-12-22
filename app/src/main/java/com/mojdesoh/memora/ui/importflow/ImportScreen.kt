@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,7 +37,8 @@ import java.io.InputStreamReader
 @Composable
 fun ImportScreen(
     viewModel: ImportViewModel,
-    onDone: (Long) -> Unit
+    onDone: (Long) -> Unit,
+    onCancel: () -> Unit
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -111,12 +113,23 @@ fun ImportScreen(
                     label = { Text("Word set name") },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Button(
-                    onClick = { viewModel.createNewWordSet(newSetName, onDone) },
-                    enabled = newSetName.isNotBlank(),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Create \"$newSetName\" and import")
+                    OutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Cancel")
+                    }
+                    Button(
+                        onClick = { viewModel.createNewWordSet(newSetName, onDone) },
+                        enabled = newSetName.isNotBlank(),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Create")
+                    }
                 }
 
                 if (existingWordSets.isNotEmpty()) {
