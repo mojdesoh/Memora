@@ -9,6 +9,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mojdesoh.memora.repository.MemoraRepository
 import com.mojdesoh.memora.ui.MemoraViewModelFactory
+import com.mojdesoh.memora.ui.edit.EditWordSetScreen
+import com.mojdesoh.memora.ui.edit.EditWordSetViewModel
 import com.mojdesoh.memora.ui.home.HomeScreen
 import com.mojdesoh.memora.ui.home.HomeViewModel
 import com.mojdesoh.memora.ui.importflow.ImportScreen
@@ -20,7 +22,9 @@ private object Routes {
     const val HOME = "home"
     const val IMPORT = "import"
     const val STUDY = "study/{wordSetId}"
+    const val EDIT = "edit/{wordSetId}"
     fun study(wordSetId: Long) = "study/$wordSetId"
+    fun edit(wordSetId: Long) = "edit/$wordSetId"
 }
 
 @Composable
@@ -35,7 +39,8 @@ fun MemoraNavHost(repository: MemoraRepository) {
             HomeScreen(
                 viewModel = viewModel,
                 onImportClick = { navController.navigate(Routes.IMPORT) },
-                onWordSetClick = { id -> navController.navigate(Routes.study(id)) }
+                onWordSetClick = { id -> navController.navigate(Routes.study(id)) },
+                onEditClick = { id -> navController.navigate(Routes.edit(id)) }
             )
         }
         composable(Routes.IMPORT) {
@@ -58,6 +63,16 @@ fun MemoraNavHost(repository: MemoraRepository) {
                 factory = MemoraViewModelFactory(repository) { StudyViewModel(it, wordSetId) }
             )
             StudyScreen(viewModel = viewModel)
+        }
+        composable(
+            route = Routes.EDIT,
+            arguments = listOf(navArgument("wordSetId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val wordSetId = backStackEntry.arguments?.getLong("wordSetId") ?: 0L
+            val viewModel: EditWordSetViewModel = viewModel(
+                factory = MemoraViewModelFactory(repository) { EditWordSetViewModel(it, wordSetId) }
+            )
+            EditWordSetScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
         }
     }
 }

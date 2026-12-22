@@ -18,6 +18,8 @@ class MemoraRepository(
 
     fun wordSets(): Flow<List<WordSet>> = wordSetDao.getAll()
 
+    suspend fun getWordSet(id: Long): WordSet? = wordSetDao.getById(id)
+
     fun dueCards(wordSetId: Long, now: Long = System.currentTimeMillis()): Flow<List<Card>> =
         cardDao.getDueCards(wordSetId, now)
 
@@ -33,6 +35,14 @@ class MemoraRepository(
             Card(wordSetId = wordSetId, word = word, translation = translation, nextReviewAt = now)
         }
         cardDao.insertAll(cards)
+    }
+
+    suspend fun renameWordSet(wordSetId: Long, name: String) {
+        wordSetDao.rename(wordSetId, name)
+    }
+
+    suspend fun deleteWordSet(wordSetId: Long) {
+        wordSetDao.delete(wordSetId)
     }
 
     suspend fun rateCard(card: Card, rating: Rating) {
