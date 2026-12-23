@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.mojdesoh.memora.data.WordSet
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -42,7 +41,6 @@ fun ImportScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-    val existingWordSets by viewModel.existingWordSets.collectAsState()
     var newSetName by remember { mutableStateOf("") }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -129,19 +127,6 @@ fun ImportScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Create")
-                    }
-                }
-
-                if (existingWordSets.isNotEmpty()) {
-                    HorizontalDivider()
-                    Text("Or add to an existing word set", style = MaterialTheme.typography.titleMedium)
-                    existingWordSets.forEach { wordSet: WordSet ->
-                        OutlinedButton(
-                            onClick = { viewModel.addToExistingWordSet(wordSet.id, onDone) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Add to \"${wordSet.name}\"")
-                        }
                     }
                 }
             }

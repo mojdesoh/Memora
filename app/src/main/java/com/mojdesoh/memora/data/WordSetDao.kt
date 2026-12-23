@@ -11,9 +11,6 @@ interface WordSetDao {
     @Insert
     suspend fun insert(wordSet: WordSet): Long
 
-    @Query("SELECT * FROM word_sets ORDER BY createdAt DESC")
-    fun getAll(): Flow<List<WordSet>>
-
     @Query(
         """
         SELECT ws.*,

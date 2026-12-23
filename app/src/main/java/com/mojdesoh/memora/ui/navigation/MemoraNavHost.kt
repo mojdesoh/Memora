@@ -1,10 +1,21 @@
 package com.mojdesoh.memora.ui.navigation
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mojdesoh.memora.repository.MemoraRepository
@@ -30,52 +41,75 @@ private object Routes {
 @Composable
 fun MemoraNavHost(repository: MemoraRepository) {
     val navController = rememberNavController()
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentBackStackEntry?.destination?.route
 
-    NavHost(navController = navController, startDestination = Routes.HOME) {
-        composable(Routes.HOME) {
-            val viewModel: HomeViewModel = viewModel(
-                factory = MemoraViewModelFactory(repository) { HomeViewModel(it) }
-            )
-            HomeScreen(
-                viewModel = viewModel,
-                onImportClick = { navController.navigate(Routes.IMPORT) },
-                onWordSetClick = { id -> navController.navigate(Routes.study(id)) },
-                onEditClick = { id -> navController.navigate(Routes.edit(id)) }
-            )
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = currentRoute == Routes.HOME,
+                    onClick = {
+                        if (currentRoute != Routes.HOME) {
+                            navController.popBackStack(Routes.HOME, inclusive = false)
+                        }
+                    },
+                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                    label = { Text("Home") }
+                )
+            }
         }
-        composable(Routes.IMPORT) {
-            val viewModel: ImportViewModel = viewModel(
-                factory = MemoraViewModelFactory(repository) { ImportViewModel(it) }
-            )
-            ImportScreen(
-                viewModel = viewModel,
-                onDone = {
-                    navController.popBackStack(Routes.HOME, inclusive = false)
-                },
-                onCancel = {
-                    navController.popBackStack(Routes.HOME, inclusive = false)
-                }
-            )
-        }
-        composable(
-            route = Routes.STUDY,
-            arguments = listOf(navArgument("wordSetId") { type = NavType.LongType })
-        ) { backStackEntry ->
-            val wordSetId = backStackEntry.arguments?.getLong("wordSetId") ?: 0L
-            val viewModel: StudyViewModel = viewModel(
-                factory = MemoraViewModelFactory(repository) { StudyViewModel(it, wordSetId) }
-            )
-            StudyScreen(viewModel = viewModel)
-        }
-        composable(
-            route = Routes.EDIT,
-            arguments = listOf(navArgument("wordSetId") { type = NavType.LongType })
-        ) { backStackEntry ->
-            val wordSetId = backStackEntry.arguments?.getLong("wordSetId") ?: 0L
-            val viewModel: EditWordSetViewModel = viewModel(
-                factory = MemoraViewModelFactory(repository) { EditWordSetViewModel(it, wordSetId) }
-            )
-            EditWordSetScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+    ) { outerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(outerPadding)
+        ) {
+            composable(Routes.HOME) {
+                val viewModel: HomeViewModel = viewModel(
+                    factory = MemoraViewModelFactory(repository) { HomeViewModel(it) }
+                )
+                HomeScreen(
+                    viewModel = viewModel,
+                    onImportClick = { navController.navigate(Routes.IMPORT) },
+                    onWordSetClick = { id -> navController.navigate(Routes.study(id)) },
+                    onEditClick = { id -> navController.navigate(Routes.edit(id)) }
+                )
+            }
+            composable(Routes.IMPORT) {
+                val viewModel: ImportViewModel = viewModel(
+                    factory = MemoraViewModelFactory(repository) { ImportViewModel(it) }
+                )
+                ImportScreen(
+                    viewModel = viewModel,
+                    onDone = {
+                        navController.popBackStack(Routes.HOME, inclusive = false)
+                    },
+                    onCancel = {
+                        navController.popBackStack(Routes.HOME, inclusive = false)
+                    }
+                )
+            }
+            composable(
+                route = Routes.STUDY,
+                arguments = listOf(navArgument("wordSetId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val wordSetId = backStackEntry.arguments?.getLong("wordSetId") ?: 0L
+                val viewModel: StudyViewModel = viewModel(
+                    factory = MemoraViewModelFactory(repository) { StudyViewModel(it, wordSetId) }
+                )
+                StudyScreen(viewModel = viewModel)
+            }
+            composable(
+                route = Routes.EDIT,
+                arguments = listOf(navArgument("wordSetId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val wordSetId = backStackEntry.arguments?.getLong("wordSetId") ?: 0L
+                val viewModel: EditWordSetViewModel = viewModel(
+                    factory = MemoraViewModelFactory(repository) { EditWordSetViewModel(it, wordSetId) }
+                )
+                EditWordSetScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+            }
         }
     }
 }

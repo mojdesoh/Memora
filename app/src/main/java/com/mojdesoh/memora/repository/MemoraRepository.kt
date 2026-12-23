@@ -16,8 +16,6 @@ class MemoraRepository(
     fun wordSetSummaries(now: Long = System.currentTimeMillis()): Flow<List<WordSetSummary>> =
         wordSetDao.getSummaries(now)
 
-    fun wordSets(): Flow<List<WordSet>> = wordSetDao.getAll()
-
     suspend fun getWordSet(id: Long): WordSet? = wordSetDao.getById(id)
 
     fun dueCards(wordSetId: Long, now: Long = System.currentTimeMillis()): Flow<List<Card>> =
@@ -45,11 +43,12 @@ class MemoraRepository(
         wordSetDao.delete(wordSetId)
     }
 
-    suspend fun rateCard(card: Card, rating: Rating) {
+    suspend fun rateCard(card: Card, rating: Rating, note: String?) {
         val updated = card.copy(
             nextReviewAt = System.currentTimeMillis() + rating.interval.toMillis(),
             lastRating = rating.name,
-            reviewCount = card.reviewCount + 1
+            reviewCount = card.reviewCount + 1,
+            note = note
         )
         cardDao.update(updated)
     }

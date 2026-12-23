@@ -37,9 +37,9 @@ class StudyViewModel(
         _isFlipped.value = true
     }
 
-    fun rate(card: Card, rating: Rating) {
+    fun rate(card: Card, rating: Rating, note: String?) {
         viewModelScope.launch {
-            repository.rateCard(card, rating)
+            repository.rateCard(card, rating, note)
             _reviewedCount.value += 1
             _isFlipped.value = false
         }

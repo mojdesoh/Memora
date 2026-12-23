@@ -17,17 +17,23 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mojdesoh.memora.data.Rating
+
+private const val NOTE_MAX_LENGTH = 100
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +59,8 @@ fun StudyScreen(viewModel: StudyViewModel) {
                     }
                 }
             } else {
+                var noteText by remember(currentCard.id) { mutableStateOf(currentCard.note ?: "") }
+
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,6 +91,14 @@ fun StudyScreen(viewModel: StudyViewModel) {
                                         style = MaterialTheme.typography.headlineSmall,
                                         textAlign = TextAlign.Center
                                     )
+                                    if (!currentCard.note.isNullOrBlank()) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = currentCard.note,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
                                 } else {
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text("Tap to reveal", style = MaterialTheme.typography.bodySmall)
@@ -96,11 +112,19 @@ fun StudyScreen(viewModel: StudyViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            RatingButton(Rating.EASY, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
-                            RatingButton(Rating.OK, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
-                            RatingButton(Rating.DIFFICULT, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
-                            RatingButton(Rating.MONSTER, Modifier.weight(1f)) { viewModel.rate(currentCard, it) }
+                            RatingButton(Rating.EASY, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            RatingButton(Rating.OK, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            RatingButton(Rating.DIFFICULT, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            RatingButton(Rating.MONSTER, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
                         }
+
+                        OutlinedTextField(
+                            value = noteText,
+                            onValueChange = { if (it.length <= NOTE_MAX_LENGTH) noteText = it },
+                            label = { Text("Note (optional)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
