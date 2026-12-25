@@ -1,5 +1,7 @@
 package com.mojdesoh.memora.ui.study
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mojdesoh.memora.data.Rating
@@ -60,6 +62,11 @@ fun StudyScreen(viewModel: StudyViewModel) {
                 }
             } else {
                 var noteText by remember(currentCard.id) { mutableStateOf(currentCard.note ?: "") }
+                val rotation by animateFloatAsState(
+                    targetValue = if (isFlipped) 180f else 0f,
+                    animationSpec = tween(durationMillis = 400),
+                    label = "cardFlip"
+                )
 
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -70,22 +77,31 @@ fun StudyScreen(viewModel: StudyViewModel) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 220.dp)
+                            .graphicsLayer {
+                                rotationY = rotation
+                                cameraDistance = 12f * density
+                            }
                             .clickable(enabled = !isFlipped) { viewModel.flip() }
                     ) {
                         Box(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp)
+                                .graphicsLayer {
+                                    // Counter-rotate the content past the midpoint so the
+                                    // revealed side reads normally instead of mirrored.
+                                    rotationY = if (rotation > 90f) 180f else 0f
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (rotation <= 90f) {
                                 Text(
                                     text = currentCard.word,
                                     style = MaterialTheme.typography.headlineMedium,
                                     textAlign = TextAlign.Center
                                 )
-                                if (isFlipped) {
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    HorizontalDivider()
-                                    Spacer(modifier = Modifier.height(16.dp))
+                            } else {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         text = currentCard.translation,
                                         style = MaterialTheme.typography.headlineSmall,
@@ -99,15 +115,12 @@ fun StudyScreen(viewModel: StudyViewModel) {
                                             textAlign = TextAlign.Center
                                         )
                                     }
-                                } else {
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text("Tap to reveal", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
                     }
 
-                    if (isFlipped) {
+                    if (rotation > 90f) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
