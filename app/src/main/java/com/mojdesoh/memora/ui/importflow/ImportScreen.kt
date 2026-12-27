@@ -1,6 +1,8 @@
 package com.mojdesoh.memora.ui.importflow
 
+import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +51,9 @@ fun ImportScreen(
                 BufferedReader(InputStreamReader(stream)).readText()
             } ?: ""
             viewModel.onFileParsed(text)
+            queryDisplayName(context, uri)?.let { fileName ->
+                newSetName = fileName.substringBeforeLast(".")
+            }
         }
     }
 
@@ -132,5 +137,12 @@ fun ImportScreen(
                 }
             }
         }
+    }
+}
+
+private fun queryDisplayName(context: Context, uri: Uri): String? {
+    return context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (nameIndex >= 0 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
     }
 }
