@@ -62,7 +62,8 @@ fun ImportScreen(
             if (!uiState.hasFile) {
                 Text(
                     "Pick a .csv, .tsv, or .txt file. Each line should be \"word, translation\" " +
-                        "— comma, tab, \"::\", or \" - \" all work as the separator."
+                        "and optionally a third column with a sample sentence — comma, tab, " +
+                        "\"::\", or \" - \" all work as the separator."
                 )
                 Button(onClick = {
                     filePicker.launch(
@@ -83,19 +84,19 @@ fun ImportScreen(
                 } else {
                     ""
                 }
-                Text("Found ${uiState.parsedPairs.size} words$skippedSuffix")
+                Text("Found ${uiState.parsedRows.size} words$skippedSuffix")
 
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(uiState.parsedPairs.take(5)) { (word, translation) ->
-                        Text("• $word → $translation", style = MaterialTheme.typography.bodyMedium)
+                    items(uiState.parsedRows.take(5)) { row ->
+                        Text("• ${row.word} → ${row.translation}", style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (uiState.parsedPairs.size > 5) {
+                    if (uiState.parsedRows.size > 5) {
                         item {
                             Text(
-                                "…and ${uiState.parsedPairs.size - 5} more",
+                                "…and ${uiState.parsedRows.size - 5} more",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

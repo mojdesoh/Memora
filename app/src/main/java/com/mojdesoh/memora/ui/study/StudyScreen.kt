@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mojdesoh.memora.data.Rating
@@ -132,6 +133,16 @@ fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
                                         style = MaterialTheme.typography.headlineSmall,
                                         textAlign = TextAlign.Center
                                     )
+                                    if (!card.sampleSentence.isNullOrBlank()) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = card.sampleSentence,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontStyle = FontStyle.Italic
+                                            ),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
                                     if (!card.note.isNullOrBlank()) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(

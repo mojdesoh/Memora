@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 data class ImportUiState(
-    val parsedPairs: List<Pair<String, String>> = emptyList(),
+    val parsedRows: List<ImportParser.ParsedRow> = emptyList(),
     val skippedLines: Int = 0,
     val hasFile: Boolean = false
 )
@@ -22,16 +22,16 @@ class ImportViewModel(private val repository: MemoraRepository) : ViewModel() {
     fun onFileParsed(text: String) {
         val result = ImportParser.parse(text)
         _uiState.value = ImportUiState(
-            parsedPairs = result.pairs,
+            parsedRows = result.rows,
             skippedLines = result.skippedLines,
             hasFile = true
         )
     }
 
     fun createNewWordSet(name: String, onDone: (Long) -> Unit) {
-        val pairs = _uiState.value.parsedPairs
+        val rows = _uiState.value.parsedRows
         viewModelScope.launch {
-            val id = repository.createWordSetWithCards(name, pairs)
+            val id = repository.createWordSetWithCards(name, rows)
             onDone(id)
         }
     }

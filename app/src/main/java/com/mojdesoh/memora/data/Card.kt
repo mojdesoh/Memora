@@ -28,5 +28,6 @@ data class Card(
     val reviewCount: Int = 0,
     val note: String? = null,
     val easyStreak: Int = 0,
-    val retired: Boolean = false
+    val retired: Boolean = false,
+    val sampleSentence: String? = null
 )

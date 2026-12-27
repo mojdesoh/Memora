@@ -2,6 +2,7 @@ package com.mojdesoh.memora.repository
 
 import com.mojdesoh.memora.data.Card
 import com.mojdesoh.memora.data.CardDao
+import com.mojdesoh.memora.data.ImportParser
 import com.mojdesoh.memora.data.Rating
 import com.mojdesoh.memora.data.WordSet
 import com.mojdesoh.memora.data.WordSetDao
@@ -22,16 +23,22 @@ class MemoraRepository(
     fun dueCards(wordSetId: Long, now: Long = System.currentTimeMillis()): Flow<List<Card>> =
         cardDao.getDueCards(wordSetId, now)
 
-    suspend fun createWordSetWithCards(name: String, pairs: List<Pair<String, String>>): Long {
+    suspend fun createWordSetWithCards(name: String, rows: List<ImportParser.ParsedRow>): Long {
         val wordSetId = wordSetDao.insert(WordSet(name = name))
-        addCardsToSet(wordSetId, pairs)
+        addCardsToSet(wordSetId, rows)
         return wordSetId
     }
 
-    suspend fun addCardsToSet(wordSetId: Long, pairs: List<Pair<String, String>>) {
+    suspend fun addCardsToSet(wordSetId: Long, rows: List<ImportParser.ParsedRow>) {
         val now = System.currentTimeMillis()
-        val cards = pairs.map { (word, translation) ->
-            Card(wordSetId = wordSetId, word = word, translation = translation, nextReviewAt = now)
+        val cards = rows.map { row ->
+            Card(
+                wordSetId = wordSetId,
+                word = row.word,
+                translation = row.translation,
+                sampleSentence = row.sampleSentence,
+                nextReviewAt = now
+            )
         }
         cardDao.insertAll(cards)
     }

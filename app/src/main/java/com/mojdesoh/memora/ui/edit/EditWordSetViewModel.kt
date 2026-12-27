@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 data class EditWordSetUiState(
     val name: String = "",
-    val parsedPairs: List<Pair<String, String>> = emptyList(),
+    val parsedRows: List<ImportParser.ParsedRow> = emptyList(),
     val skippedLines: Int = 0,
     val hasFile: Boolean = false
 )
@@ -35,19 +35,19 @@ class EditWordSetViewModel(
     fun onFileParsed(text: String) {
         val result = ImportParser.parse(text)
         _uiState.value = _uiState.value.copy(
-            parsedPairs = result.pairs,
+            parsedRows = result.rows,
             skippedLines = result.skippedLines,
             hasFile = true
         )
     }
 
     fun addParsedWords() {
-        val pairs = _uiState.value.parsedPairs
-        if (pairs.isEmpty()) return
+        val rows = _uiState.value.parsedRows
+        if (rows.isEmpty()) return
         viewModelScope.launch {
-            repository.addCardsToSet(wordSetId, pairs)
+            repository.addCardsToSet(wordSetId, rows)
             _uiState.value = _uiState.value.copy(
-                parsedPairs = emptyList(),
+                parsedRows = emptyList(),
                 skippedLines = 0,
                 hasFile = false
             )

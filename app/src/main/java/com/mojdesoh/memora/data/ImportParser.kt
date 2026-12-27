@@ -2,13 +2,19 @@ package com.mojdesoh.memora.data
 
 object ImportParser {
 
+    data class ParsedRow(
+        val word: String,
+        val translation: String,
+        val sampleSentence: String? = null
+    )
+
     data class ParseResult(
-        val pairs: List<Pair<String, String>>,
+        val rows: List<ParsedRow>,
         val skippedLines: Int
     )
 
     fun parse(text: String): ParseResult {
-        val pairs = mutableListOf<Pair<String, String>>()
+        val rows = mutableListOf<ParsedRow>()
         var skipped = 0
 
         text.lineSequence().forEach { rawLine ->
@@ -17,16 +23,16 @@ object ImportParser {
 
             val parsed = splitLine(line)
             if (parsed != null) {
-                pairs.add(parsed)
+                rows.add(parsed)
             } else {
                 skipped++
             }
         }
 
-        return ParseResult(pairs, skipped)
+        return ParseResult(rows, skipped)
     }
 
-    private fun splitLine(line: String): Pair<String, String>? {
+    private fun splitLine(line: String): ParsedRow? {
         val delimiter = when {
             line.contains('\t') -> "\t"
             line.contains("::") -> "::"
@@ -35,10 +41,19 @@ object ImportParser {
             else -> null
         } ?: return null
 
-        val index = line.indexOf(delimiter)
-        val word = line.substring(0, index).trim().trim('"')
-        val translation = line.substring(index + delimiter.length).trim().trim('"')
+        // limit = 3 so a sample sentence containing the same delimiter (e.g. extra commas
+        // in a comma-delimited file) stays intact instead of being split further.
+        val parts = line.split(delimiter, limit = 3).map { it.trim().trim('"') }
+        if (parts.size < 2) return null
 
-        return if (word.isNotEmpty() && translation.isNotEmpty()) word to translation else null
+        val word = parts[0]
+        val translation = parts[1]
+        val sampleSentence = parts.getOrNull(2)?.takeIf { it.isNotEmpty() }
+
+        return if (word.isNotEmpty() && translation.isNotEmpty()) {
+            ParsedRow(word, translation, sampleSentence)
+        } else {
+            null
+        }
     }
 }

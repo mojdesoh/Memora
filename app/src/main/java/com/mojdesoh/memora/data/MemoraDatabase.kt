@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [WordSet::class, Card::class], version = 3, exportSchema = false)
+@Database(entities = [WordSet::class, Card::class], version = 4, exportSchema = false)
 abstract class MemoraDatabase : RoomDatabase() {
 
     abstract fun wordSetDao(): WordSetDao
@@ -27,6 +27,12 @@ abstract class MemoraDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cards ADD COLUMN sampleSentence TEXT")
+            }
+        }
+
         @Volatile
         private var INSTANCE: MemoraDatabase? = null
 
@@ -36,7 +42,7 @@ abstract class MemoraDatabase : RoomDatabase() {
                     context.applicationContext,
                     MemoraDatabase::class.java,
                     "memora.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
             }
     }
 }

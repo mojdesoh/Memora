@@ -112,19 +112,19 @@ fun EditWordSetScreen(
                 } else {
                     ""
                 }
-                Text("Found ${uiState.parsedPairs.size} words$skippedSuffix")
+                Text("Found ${uiState.parsedRows.size} words$skippedSuffix")
 
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(uiState.parsedPairs.take(5)) { (word, translation) ->
-                        Text("• $word → $translation", style = MaterialTheme.typography.bodyMedium)
+                    items(uiState.parsedRows.take(5)) { row ->
+                        Text("• ${row.word} → ${row.translation}", style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (uiState.parsedPairs.size > 5) {
+                    if (uiState.parsedRows.size > 5) {
                         item {
                             Text(
-                                "…and ${uiState.parsedPairs.size - 5} more",
+                                "…and ${uiState.parsedRows.size - 5} more",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -135,7 +135,7 @@ fun EditWordSetScreen(
                     onClick = { viewModel.addParsedWords() },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Add ${uiState.parsedPairs.size} words to this library")
+                    Text("Add ${uiState.parsedRows.size} words to this library")
                 }
             }
 
