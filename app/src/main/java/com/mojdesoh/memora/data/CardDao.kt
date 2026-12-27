@@ -15,6 +15,9 @@ interface CardDao {
     @Update
     suspend fun update(card: Card)
 
-    @Query("SELECT * FROM cards WHERE wordSetId = :wordSetId AND nextReviewAt <= :now ORDER BY nextReviewAt ASC")
+    @Query(
+        "SELECT * FROM cards WHERE wordSetId = :wordSetId AND nextReviewAt <= :now AND retired = 0 " +
+            "ORDER BY nextReviewAt ASC"
+    )
     fun getDueCards(wordSetId: Long, now: Long): Flow<List<Card>>
 }

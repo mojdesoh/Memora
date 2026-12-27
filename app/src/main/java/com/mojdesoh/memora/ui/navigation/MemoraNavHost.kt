@@ -98,7 +98,10 @@ fun MemoraNavHost(repository: MemoraRepository) {
                 val viewModel: StudyViewModel = viewModel(
                     factory = MemoraViewModelFactory(repository) { StudyViewModel(it, wordSetId) }
                 )
-                StudyScreen(viewModel = viewModel)
+                StudyScreen(
+                    viewModel = viewModel,
+                    onHome = { navController.popBackStack(Routes.HOME, inclusive = false) }
+                )
             }
             composable(
                 route = Routes.EDIT,

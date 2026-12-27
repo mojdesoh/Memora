@@ -15,7 +15,7 @@ interface WordSetDao {
         """
         SELECT ws.*,
         (SELECT COUNT(*) FROM cards c WHERE c.wordSetId = ws.id) AS totalCount,
-        (SELECT COUNT(*) FROM cards c WHERE c.wordSetId = ws.id AND c.nextReviewAt <= :now) AS dueCount,
+        (SELECT COUNT(*) FROM cards c WHERE c.wordSetId = ws.id AND c.nextReviewAt <= :now AND c.retired = 0) AS dueCount,
         (SELECT COUNT(*) FROM cards c WHERE c.wordSetId = ws.id AND c.lastRating = 'EASY') AS masteredCount
         FROM word_sets ws
         ORDER BY ws.createdAt DESC

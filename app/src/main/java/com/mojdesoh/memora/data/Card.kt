@@ -26,5 +26,7 @@ data class Card(
     val nextReviewAt: Long = System.currentTimeMillis(),
     val lastRating: String? = null,
     val reviewCount: Int = 0,
-    val note: String? = null
+    val note: String? = null,
+    val easyStreak: Int = 0,
+    val retired: Boolean = false
 )

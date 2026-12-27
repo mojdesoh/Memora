@@ -7,6 +7,7 @@ import com.mojdesoh.memora.data.WordSet
 import com.mojdesoh.memora.data.WordSetDao
 import com.mojdesoh.memora.data.WordSetSummary
 import kotlinx.coroutines.flow.Flow
+import java.time.Duration
 
 class MemoraRepository(
     private val wordSetDao: WordSetDao,
@@ -44,11 +45,21 @@ class MemoraRepository(
     }
 
     suspend fun rateCard(card: Card, rating: Rating, note: String?) {
+        val newEasyStreak = if (rating == Rating.EASY) card.easyStreak + 1 else 0
+        val retired = rating == Rating.EASY && newEasyStreak >= 3
+        val intervalMillis = when {
+            rating == Rating.EASY && newEasyStreak == 1 -> Duration.ofDays(4).toMillis()
+            rating == Rating.EASY && newEasyStreak == 2 -> Duration.ofDays(8).toMillis()
+            rating == Rating.EASY -> 0L
+            else -> rating.interval.toMillis()
+        }
         val updated = card.copy(
-            nextReviewAt = System.currentTimeMillis() + rating.interval.toMillis(),
+            nextReviewAt = System.currentTimeMillis() + intervalMillis,
             lastRating = rating.name,
             reviewCount = card.reviewCount + 1,
-            note = note
+            note = note,
+            easyStreak = newEasyStreak,
+            retired = retired
         )
         cardDao.update(updated)
     }

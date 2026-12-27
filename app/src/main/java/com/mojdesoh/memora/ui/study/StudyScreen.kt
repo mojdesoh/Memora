@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,10 +40,13 @@ private const val NOTE_MAX_LENGTH = 100
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StudyScreen(viewModel: StudyViewModel) {
+fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
     val dueCards by viewModel.dueCards.collectAsState()
     val isFlipped by viewModel.isFlipped.collectAsState()
+    val hasRevealed by viewModel.hasRevealed.collectAsState()
     val reviewedCount by viewModel.reviewedCount.collectAsState()
+    val batchComplete by viewModel.batchComplete.collectAsState()
+    val batchSummary by viewModel.batchSummary.collectAsState()
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Study") }) }
@@ -52,7 +56,25 @@ fun StudyScreen(viewModel: StudyViewModel) {
             contentAlignment = Alignment.Center
         ) {
             val currentCard = dueCards.firstOrNull()
-            if (currentCard == null) {
+            if (batchComplete) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Congratulations! 🎉", style = MaterialTheme.typography.headlineSmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Easy: ${batchSummary.easy}")
+                    Text("Ok: ${batchSummary.ok}")
+                    Text("Difficult: ${batchSummary.difficult}")
+                    Text("Monster: ${batchSummary.monster}")
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(onClick = onHome) {
+                            Text("Home")
+                        }
+                        Button(onClick = { viewModel.continueBatch() }) {
+                            Text("Continue")
+                        }
+                    }
+                }
+            } else if (currentCard == null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Nothing due right now", style = MaterialTheme.typography.headlineSmall)
                     if (reviewedCount > 0) {
@@ -69,7 +91,10 @@ fun StudyScreen(viewModel: StudyViewModel) {
                 )
 
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp)
+                        .align(Alignment.TopCenter),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
@@ -81,7 +106,7 @@ fun StudyScreen(viewModel: StudyViewModel) {
                                 rotationY = rotation
                                 cameraDistance = 12f * density
                             }
-                            .clickable(enabled = !isFlipped) { viewModel.flip() }
+                            .clickable { viewModel.flip() }
                     ) {
                         Box(
                             modifier = Modifier
@@ -120,15 +145,31 @@ fun StudyScreen(viewModel: StudyViewModel) {
                         }
                     }
 
-                    if (rotation > 90f) {
+                    if (hasRevealed) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            RatingButton(Rating.EASY, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
-                            RatingButton(Rating.OK, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
-                            RatingButton(Rating.DIFFICULT, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
-                            RatingButton(Rating.MONSTER, Modifier.weight(1f)) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            RatingButton(
+                                rating = Rating.EASY,
+                                intervalLabel = easyIntervalLabel(currentCard.easyStreak),
+                                modifier = Modifier.weight(1f)
+                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            RatingButton(
+                                rating = Rating.OK,
+                                intervalLabel = formatInterval(Rating.OK),
+                                modifier = Modifier.weight(1f)
+                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            RatingButton(
+                                rating = Rating.DIFFICULT,
+                                intervalLabel = formatInterval(Rating.DIFFICULT),
+                                modifier = Modifier.weight(1f)
+                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            RatingButton(
+                                rating = Rating.MONSTER,
+                                intervalLabel = formatInterval(Rating.MONSTER),
+                                modifier = Modifier.weight(1f)
+                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
                         }
 
                         OutlinedTextField(
@@ -146,7 +187,12 @@ fun StudyScreen(viewModel: StudyViewModel) {
 }
 
 @Composable
-private fun RatingButton(rating: Rating, modifier: Modifier, onClick: (Rating) -> Unit) {
+private fun RatingButton(
+    rating: Rating,
+    intervalLabel: String,
+    modifier: Modifier,
+    onClick: (Rating) -> Unit
+) {
     OutlinedButton(
         onClick = { onClick(rating) },
         modifier = modifier,
@@ -159,7 +205,7 @@ private fun RatingButton(rating: Rating, modifier: Modifier, onClick: (Rating) -
                 maxLines = 1,
                 softWrap = false
             )
-            Text(formatInterval(rating), style = MaterialTheme.typography.labelSmall)
+            Text(intervalLabel, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -167,4 +213,10 @@ private fun RatingButton(rating: Rating, modifier: Modifier, onClick: (Rating) -
 private fun formatInterval(rating: Rating): String {
     val minutes = rating.interval.toMinutes()
     return if (minutes >= 1440) "${minutes / 1440}d" else "${minutes}m"
+}
+
+private fun easyIntervalLabel(easyStreak: Int): String = when (easyStreak) {
+    0 -> "4d"
+    1 -> "8d"
+    else -> "Done"
 }
