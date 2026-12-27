@@ -41,7 +41,7 @@ private const val NOTE_MAX_LENGTH = 100
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
-    val dueCards by viewModel.dueCards.collectAsState()
+    val currentCard by viewModel.currentCard.collectAsState()
     val isFlipped by viewModel.isFlipped.collectAsState()
     val hasRevealed by viewModel.hasRevealed.collectAsState()
     val reviewedCount by viewModel.reviewedCount.collectAsState()
@@ -55,7 +55,6 @@ fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding),
             contentAlignment = Alignment.Center
         ) {
-            val currentCard = dueCards.firstOrNull()
             if (batchComplete) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Congratulations! 🎉", style = MaterialTheme.typography.headlineSmall)
@@ -83,7 +82,8 @@ fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
                     }
                 }
             } else {
-                var noteText by remember(currentCard.id) { mutableStateOf(currentCard.note ?: "") }
+                val card = requireNotNull(currentCard)
+                var noteText by remember(card.id) { mutableStateOf(card.note ?: "") }
                 val rotation by animateFloatAsState(
                     targetValue = if (isFlipped) 180f else 0f,
                     animationSpec = tween(durationMillis = 400),
@@ -121,21 +121,21 @@ fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
                         ) {
                             if (rotation <= 90f) {
                                 Text(
-                                    text = currentCard.word,
+                                    text = card.word,
                                     style = MaterialTheme.typography.headlineMedium,
                                     textAlign = TextAlign.Center
                                 )
                             } else {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        text = currentCard.translation,
+                                        text = card.translation,
                                         style = MaterialTheme.typography.headlineSmall,
                                         textAlign = TextAlign.Center
                                     )
-                                    if (!currentCard.note.isNullOrBlank()) {
+                                    if (!card.note.isNullOrBlank()) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            text = currentCard.note,
+                                            text = card.note,
                                             style = MaterialTheme.typography.bodySmall,
                                             textAlign = TextAlign.Center
                                         )
@@ -152,24 +152,24 @@ fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
                         ) {
                             RatingButton(
                                 rating = Rating.EASY,
-                                intervalLabel = easyIntervalLabel(currentCard.easyStreak),
+                                intervalLabel = easyIntervalLabel(card.easyStreak),
                                 modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
                             RatingButton(
                                 rating = Rating.OK,
                                 intervalLabel = formatInterval(Rating.OK),
                                 modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
                             RatingButton(
                                 rating = Rating.DIFFICULT,
                                 intervalLabel = formatInterval(Rating.DIFFICULT),
                                 modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
                             RatingButton(
                                 rating = Rating.MONSTER,
                                 intervalLabel = formatInterval(Rating.MONSTER),
                                 modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(currentCard, it, noteText.trim().ifBlank { null }) }
+                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
                         }
 
                         OutlinedTextField(

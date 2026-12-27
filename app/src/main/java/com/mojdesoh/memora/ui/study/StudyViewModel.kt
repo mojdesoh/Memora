@@ -32,10 +32,16 @@ class StudyViewModel(
     private val wordSetId: Long
 ) : ViewModel() {
 
-    val dueCards: StateFlow<List<Card>> =
+    private val dueCards: StateFlow<List<Card>> =
         tickerFlow(DUE_CHECK_INTERVAL_MS)
             .flatMapLatest { repository.dueCards(wordSetId, now = System.currentTimeMillis()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // The card currently being shown is "pinned" by id so that a newly-due repeat (e.g. a
+    // Monster card becoming due again) never yanks the in-progress card away mid-review. A new
+    // card is only picked once the pinned one is no longer in the due list (i.e. it was rated).
+    private val _currentCard = MutableStateFlow<Card?>(null)
+    val currentCard: StateFlow<Card?> = _currentCard
 
     private val _isFlipped = MutableStateFlow(false)
     val isFlipped: StateFlow<Boolean> = _isFlipped
@@ -51,6 +57,26 @@ class StudyViewModel(
 
     private val _batchComplete = MutableStateFlow(false)
     val batchComplete: StateFlow<Boolean> = _batchComplete
+
+    init {
+        viewModelScope.launch {
+            dueCards.collect { cards ->
+                val pinnedId = _currentCard.value?.id
+                _currentCard.value = cards.firstOrNull { it.id == pinnedId } ?: pickNextCard(cards)
+            }
+        }
+    }
+
+    /**
+     * Cards that have already been reviewed before (i.e. due again after a short Monster/
+     * Difficult/Ok interval) jump ahead of never-studied cards as soon as they're due — otherwise,
+     * in a large library, a repeat would sort behind hundreds of new cards that all share an
+     * older "due since import" timestamp and never actually resurface "in about a minute".
+     */
+    private fun pickNextCard(cards: List<Card>): Card? =
+        cards.minWithOrNull(
+            compareBy({ card -> if (card.reviewCount > 0) 0 else 1 }, { card -> card.nextReviewAt })
+        )
 
     fun flip() {
         _isFlipped.value = !_isFlipped.value
