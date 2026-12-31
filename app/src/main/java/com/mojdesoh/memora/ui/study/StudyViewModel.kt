@@ -43,12 +43,6 @@ class StudyViewModel(
     private val _currentCard = MutableStateFlow<Card?>(null)
     val currentCard: StateFlow<Card?> = _currentCard
 
-    private val _isFlipped = MutableStateFlow(false)
-    val isFlipped: StateFlow<Boolean> = _isFlipped
-
-    private val _hasRevealed = MutableStateFlow(false)
-    val hasRevealed: StateFlow<Boolean> = _hasRevealed
-
     private val _reviewedCount = MutableStateFlow(0)
     val reviewedCount: StateFlow<Int> = _reviewedCount
 
@@ -78,19 +72,10 @@ class StudyViewModel(
             compareBy({ card -> if (card.reviewCount > 0) 0 else 1 }, { card -> card.nextReviewAt })
         )
 
-    fun flip() {
-        _isFlipped.value = !_isFlipped.value
-        if (_isFlipped.value) {
-            _hasRevealed.value = true
-        }
-    }
-
     fun rate(card: Card, rating: Rating, note: String?) {
         viewModelScope.launch {
             repository.rateCard(card, rating, note)
             _reviewedCount.value += 1
-            _isFlipped.value = false
-            _hasRevealed.value = false
 
             _batchSummary.value = _batchSummary.value.let { s ->
                 when (rating) {

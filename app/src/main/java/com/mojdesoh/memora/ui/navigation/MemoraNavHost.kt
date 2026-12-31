@@ -20,6 +20,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mojdesoh.memora.repository.MemoraRepository
 import com.mojdesoh.memora.ui.MemoraViewModelFactory
+import com.mojdesoh.memora.ui.details.WordSetDetailsScreen
+import com.mojdesoh.memora.ui.details.WordSetDetailsViewModel
 import com.mojdesoh.memora.ui.edit.EditWordSetScreen
 import com.mojdesoh.memora.ui.edit.EditWordSetViewModel
 import com.mojdesoh.memora.ui.home.HomeScreen
@@ -34,8 +36,10 @@ private object Routes {
     const val IMPORT = "import"
     const val STUDY = "study/{wordSetId}"
     const val EDIT = "edit/{wordSetId}"
+    const val DETAILS = "details/{wordSetId}"
     fun study(wordSetId: Long) = "study/$wordSetId"
     fun edit(wordSetId: Long) = "edit/$wordSetId"
+    fun details(wordSetId: Long) = "details/$wordSetId"
 }
 
 @Composable
@@ -73,7 +77,8 @@ fun MemoraNavHost(repository: MemoraRepository) {
                     viewModel = viewModel,
                     onImportClick = { navController.navigate(Routes.IMPORT) },
                     onWordSetClick = { id -> navController.navigate(Routes.study(id)) },
-                    onEditClick = { id -> navController.navigate(Routes.edit(id)) }
+                    onEditClick = { id -> navController.navigate(Routes.edit(id)) },
+                    onDetailsClick = { id -> navController.navigate(Routes.details(id)) }
                 )
             }
             composable(Routes.IMPORT) {
@@ -112,6 +117,16 @@ fun MemoraNavHost(repository: MemoraRepository) {
                     factory = MemoraViewModelFactory(repository) { EditWordSetViewModel(it, wordSetId) }
                 )
                 EditWordSetScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = Routes.DETAILS,
+                arguments = listOf(navArgument("wordSetId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val wordSetId = backStackEntry.arguments?.getLong("wordSetId") ?: 0L
+                val viewModel: WordSetDetailsViewModel = viewModel(
+                    factory = MemoraViewModelFactory(repository) { WordSetDetailsViewModel(it, wordSetId) }
+                )
+                WordSetDetailsScreen(viewModel = viewModel)
             }
         }
     }

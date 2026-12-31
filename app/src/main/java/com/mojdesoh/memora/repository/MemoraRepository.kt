@@ -23,6 +23,9 @@ class MemoraRepository(
     fun dueCards(wordSetId: Long, now: Long = System.currentTimeMillis()): Flow<List<Card>> =
         cardDao.getDueCards(wordSetId, now)
 
+    fun allCardsForWordSet(wordSetId: Long): Flow<List<Card>> =
+        cardDao.getAllCardsForWordSet(wordSetId)
+
     suspend fun createWordSetWithCards(name: String, rows: List<ImportParser.ParsedRow>): Long {
         val wordSetId = wordSetDao.insert(WordSet(name = name))
         addCardsToSet(wordSetId, rows)

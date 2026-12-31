@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -27,6 +28,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -50,7 +52,8 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onImportClick: () -> Unit,
     onWordSetClick: (Long) -> Unit,
-    onEditClick: (Long) -> Unit
+    onEditClick: (Long) -> Unit,
+    onDetailsClick: (Long) -> Unit
 ) {
     val summaries by viewModel.summaries.collectAsState()
     var deleteCandidate by remember { mutableStateOf<WordSetSummary?>(null) }
@@ -82,6 +85,7 @@ fun HomeScreen(
                     WordSetRow(
                         summary = summary,
                         onClick = { onWordSetClick(summary.wordSet.id) },
+                        onDetailsClick = { onDetailsClick(summary.wordSet.id) },
                         onEditClick = { onEditClick(summary.wordSet.id) },
                         onDeleteClick = { deleteCandidate = summary }
                     )
@@ -117,6 +121,7 @@ fun HomeScreen(
 private fun WordSetRow(
     summary: WordSetSummary,
     onClick: () -> Unit,
+    onDetailsClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -130,7 +135,7 @@ private fun WordSetRow(
             )
         ) {
             Row(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 48.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 MasteryBadge(percent = summary.masteredPercent)
@@ -148,7 +153,21 @@ private fun WordSetRow(
             }
         }
 
+        IconButton(
+            onClick = { menuExpanded = true },
+            modifier = Modifier.align(Alignment.TopEnd)
+        ) {
+            Icon(Icons.Default.MoreVert, contentDescription = "More options")
+        }
+
         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Details") },
+                onClick = {
+                    menuExpanded = false
+                    onDetailsClick()
+                }
+            )
             DropdownMenuItem(
                 text = { Text("Edit") },
                 onClick = {

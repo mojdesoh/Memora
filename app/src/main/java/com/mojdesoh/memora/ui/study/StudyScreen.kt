@@ -1,7 +1,11 @@
 package com.mojdesoh.memora.ui.study
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,16 +39,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mojdesoh.memora.data.Card
 import com.mojdesoh.memora.data.Rating
 
 private const val NOTE_MAX_LENGTH = 100
+private const val CARD_SWAP_MS = 120
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
     val currentCard by viewModel.currentCard.collectAsState()
-    val isFlipped by viewModel.isFlipped.collectAsState()
-    val hasRevealed by viewModel.hasRevealed.collectAsState()
     val reviewedCount by viewModel.reviewedCount.collectAsState()
     val batchComplete by viewModel.batchComplete.collectAsState()
     val batchSummary by viewModel.batchSummary.collectAsState()
@@ -83,116 +87,137 @@ fun StudyScreen(viewModel: StudyViewModel, onHome: () -> Unit) {
                     }
                 }
             } else {
-                val card = requireNotNull(currentCard)
-                var noteText by remember(card.id) { mutableStateOf(card.note ?: "") }
-                val rotation by animateFloatAsState(
-                    targetValue = if (isFlipped) 180f else 0f,
-                    animationSpec = tween(durationMillis = 400),
-                    label = "cardFlip"
-                )
+                // Keyed on card id: moving to a new card after rating is a fast crossfade, not
+                // a flip — the flip/turn animation is reserved for the user's own tap-to-reveal
+                // on the SAME card, which is local state scoped below per card id.
+                AnimatedContent(
+                    targetState = requireNotNull(currentCard),
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(CARD_SWAP_MS)))
+                            .togetherWith(fadeOut(animationSpec = tween(CARD_SWAP_MS)))
+                    },
+                    label = "cardSwap"
+                ) { card: Card ->
+                    StudyCardContent(card = card, viewModel = viewModel)
+                }
+            }
+        }
+    }
+}
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp)
-                        .align(Alignment.TopCenter),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    ElevatedCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 220.dp)
-                            .graphicsLayer {
-                                rotationY = rotation
-                                cameraDistance = 12f * density
-                            }
-                            .clickable { viewModel.flip() }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp)
-                                .graphicsLayer {
-                                    // Counter-rotate the content past the midpoint so the
-                                    // revealed side reads normally instead of mirrored.
-                                    rotationY = if (rotation > 90f) 180f else 0f
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (rotation <= 90f) {
-                                Text(
-                                    text = card.word,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    textAlign = TextAlign.Center
-                                )
-                            } else {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        text = card.translation,
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    if (!card.sampleSentence.isNullOrBlank()) {
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = card.sampleSentence,
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontStyle = FontStyle.Italic
-                                            ),
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                    if (!card.note.isNullOrBlank()) {
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = card.note,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+@Composable
+private fun StudyCardContent(card: Card, viewModel: StudyViewModel) {
+    var isFlipped by remember(card.id) { mutableStateOf(false) }
+    var hasRevealed by remember(card.id) { mutableStateOf(false) }
+    var noteText by remember(card.id) { mutableStateOf(card.note ?: "") }
+    val rotation by animateFloatAsState(
+        targetValue = if (isFlipped) 180f else 0f,
+        animationSpec = tween(durationMillis = 400),
+        label = "cardFlip"
+    )
 
-                    if (hasRevealed) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            RatingButton(
-                                rating = Rating.EASY,
-                                intervalLabel = easyIntervalLabel(card.easyStreak),
-                                modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
-                            RatingButton(
-                                rating = Rating.OK,
-                                intervalLabel = formatInterval(Rating.OK),
-                                modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
-                            RatingButton(
-                                rating = Rating.DIFFICULT,
-                                intervalLabel = formatInterval(Rating.DIFFICULT),
-                                modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
-                            RatingButton(
-                                rating = Rating.MONSTER,
-                                intervalLabel = formatInterval(Rating.MONSTER),
-                                modifier = Modifier.weight(1f)
-                            ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
-                        }
-
-                        OutlinedTextField(
-                            value = noteText,
-                            onValueChange = { if (it.length <= NOTE_MAX_LENGTH) noteText = it },
-                            label = { Text("Note (optional)") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        ElevatedCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 220.dp)
+                .graphicsLayer {
+                    rotationY = rotation
+                    cameraDistance = 12f * density
+                }
+                .clickable {
+                    isFlipped = !isFlipped
+                    if (isFlipped) hasRevealed = true
+                }
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp)
+                    .graphicsLayer {
+                        // Counter-rotate the content past the midpoint so the
+                        // revealed side reads normally instead of mirrored.
+                        rotationY = if (rotation > 90f) 180f else 0f
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                if (rotation <= 90f) {
+                    Text(
+                        text = card.word,
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = card.translation,
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center
                         )
+                        if (!card.sampleSentence.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = card.sampleSentence,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontStyle = FontStyle.Italic
+                                ),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        if (!card.note.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = card.note,
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
+        }
+
+        if (hasRevealed) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RatingButton(
+                    rating = Rating.EASY,
+                    intervalLabel = easyIntervalLabel(card.easyStreak),
+                    modifier = Modifier.weight(1f)
+                ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
+                RatingButton(
+                    rating = Rating.OK,
+                    intervalLabel = formatInterval(Rating.OK),
+                    modifier = Modifier.weight(1f)
+                ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
+                RatingButton(
+                    rating = Rating.DIFFICULT,
+                    intervalLabel = formatInterval(Rating.DIFFICULT),
+                    modifier = Modifier.weight(1f)
+                ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
+                RatingButton(
+                    rating = Rating.MONSTER,
+                    intervalLabel = formatInterval(Rating.MONSTER),
+                    modifier = Modifier.weight(1f)
+                ) { viewModel.rate(card, it, noteText.trim().ifBlank { null }) }
+            }
+
+            OutlinedTextField(
+                value = noteText,
+                onValueChange = { if (it.length <= NOTE_MAX_LENGTH) noteText = it },
+                label = { Text("Note (optional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

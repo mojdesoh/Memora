@@ -20,4 +20,7 @@ interface CardDao {
             "ORDER BY nextReviewAt ASC"
     )
     fun getDueCards(wordSetId: Long, now: Long): Flow<List<Card>>
+
+    @Query("SELECT * FROM cards WHERE wordSetId = :wordSetId ORDER BY id ASC")
+    fun getAllCardsForWordSet(wordSetId: Long): Flow<List<Card>>
 }
